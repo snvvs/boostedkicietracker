@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   collect:
-    if: github.event_name != 'schedule' || vars.ENABLE_LIVE_TRACKING == 'true'
+    if: github.event_name != 'schedule' || vars.ENABLE_LIVE_TRACKING != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -33,12 +33,12 @@ jobs:
       - name: Test dashboard rendering
         run: node tests/smoke_frontend.cjs
       - name: Update live data
-        if: vars.ENABLE_LIVE_TRACKING == 'true'
+        if: vars.ENABLE_LIVE_TRACKING != 'false'
         env:
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
         run: python collector/track.py
       - name: Save collected state
-        if: vars.ENABLE_LIVE_TRACKING == 'true'
+        if: vars.ENABLE_LIVE_TRACKING != 'false'
         run: |
           git config user.name "boosted-kicie-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

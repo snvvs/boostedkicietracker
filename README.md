@@ -13,7 +13,7 @@ Rozpakuj ZIP. Otwórz `site/index.html` w Safari lub Chrome. Wszystkie statystyk
 
 1. Repozytorium → **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 2. Wejdź w **Actions → BoostedKicieTracker → Run workflow → main → Run workflow**. Pierwszy push może uruchomić workflow przed włączeniem Pages; w takim wypadku uruchom go ręcznie po konfiguracji.
-3. Po udanym deployu adres to: `https://snvvs.github.io/boostedkicietracker/` (jeśli wybrałaś tę nazwę repo i login). Początkowo działa tylko demo.
+3. Po udanym deployu adres to: `https://snvvs.github.io/boostedkicietracker/` (jeśli wybrałaś tę nazwę repo i login). Lokalny podgląd zawiera dane demo. GitHub Actions generuje dane na żywo.
 
 ## 3. Riot API (prawdziwe dane)
 
@@ -28,10 +28,10 @@ Rozpakuj ZIP. Otwórz `site/index.html` w Safari lub Chrome. Wszystkie statystyk
   ```
   Polecenie read powyżej jest dla domyślnego macOS zsh. W bash można użyć `read -rsp "Riot API key: " RIOT_API_KEY`. Aby obejrzeć prywatny wynik, skopiuj pliki site do innego folderu poza repozytorium i zastąp tam data.js plikiem /tmp/kicie-private-data.js.
 - Przed zmianą accounts.json pamiętaj, że nazwy i historia gier będą publiczne. Zastąp fikcyjne nazwy tylko kontami przeznaczonymi do publicznego trackowania. Gdy otrzymasz właściwy klucz produkcyjny i akceptację Riot, wejdź w repozytorium: **Settings → Secrets and variables → Actions → Secrets → New repository secret**. Nazwa: `RIOT_API_KEY`, wartość: klucz Riot.
-- W tym samym miejscu → **Variables → New repository variable**. Nazwa: `ENABLE_LIVE_TRACKING`, wartość: `true`. Dopóki zmienna nie jest ustawiona, workflow wdraża wyłącznie oznaczone demo.
+- Automatyczne pobieranie jest domyślnie aktywne. Zmienna repozytorium `ENABLE_LIVE_TRACKING=false` wstrzymuje pobieranie.
 - **Actions → BoostedKicieTracker → Run workflow**. Pierwsze pobranie (maks. 10 ostatnich gier na kolejkę i konto) może potrwać kilka minut; skrypt limituje zapytania. Następne aktualizacje są planowane co pięć minut. Harmonogram GitHub Actions może mieć opóźnienia i nie jest gwarancją czasu rzeczywistego.
 - W razie błędu sprawdź log joba collect. Jeśli pojawia się 401 lub 403, sprawdź ważność i uprawnienia klucza. 404 dla konta może oznaczać zmianę Riot ID lub niepoprawne dane. Nigdy nie zapisuj wartości klucza w plikach repozytorium ani w frontendzie.
-- Zatrzymanie trackingu: usuń zmienną lub ustaw `ENABLE_LIVE_TRACKING=false`. Już opublikowana historia i commity nie znikają automatycznie. Jeśli chcesz usunąć publiczne dane, wyłącz Pages i usuń je również z historii repozytorium; wcześniejsze kopie publiczne mogą nadal istnieć.
+- Zatrzymanie trackingu: ustaw `ENABLE_LIVE_TRACKING=false`. Już opublikowana historia i commity nie znikają automatycznie. Jeśli chcesz usunąć publiczne dane, wyłącz Pages i usuń je również z historii repozytorium; wcześniejsze kopie publiczne mogą nadal istnieć.
 
 ## 4. Jak działa tracker
 

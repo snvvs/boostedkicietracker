@@ -248,6 +248,8 @@ def main():
         if not key:
             raise SystemExit("Missing RIOT_API_KEY. Add a GitHub Actions secret.")
         state = collect(Riot(key),state,accounts)
+        if all(p.get("error") for p in state["players"]):
+            raise SystemExit("Riot API: brak danych dla wszystkich kont. Sprawdź błędy powyżej.")
         write_json(args.state,state)
     export_site(state,args.output)
 
