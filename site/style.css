@@ -56,3 +56,12 @@
  .score-entry .items{grid-template-columns:repeat(3,17px)}
  .score-entry .item{width:17px;height:17px}
 }
+
+#refresh{min-width:36px;min-height:36px;cursor:pointer}
+#refresh:hover,.sync-link{color:#8edcfe}
+#refresh[aria-busy]{cursor:wait;animation:checking 1s linear infinite}
+@keyframes checking{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#refresh[aria-busy]{animation:none}}
+.sync-link{display:inline-block;text-decoration:underline;flex-shrink:0}
+.notice:has(.sync-link){flex-wrap:wrap;gap:8px}
+#toast{max-width:min(360px,calc(100vw - 40px));line-height:1.45;box-shadow:0 6px 24px #0005}

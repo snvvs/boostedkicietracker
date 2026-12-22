@@ -36,7 +36,7 @@ assert.equal((board.match(/class="score-entry focus /g)||[]).length,1);
 assert.equal((board.match(/ checked/g)||[]).length,1);
 
 run('data.demo=false; data.updated=Date.now()-21*60000;showFreshness()');
-assert.equal(elements.get('#notice').innerHTML,'');
+assert.match(elements.get('#notice').innerHTML,/Run workflow/);
 assert.match(elements.get('#status-text').textContent,/21 min/);
 run('data.updated=Date.now()-70*60000;showFreshness()');
 assert.match(elements.get('#notice').innerHTML,/synchronizacja/);
@@ -44,3 +44,28 @@ assert.equal(run('applyLatest({...data,updated:data.updated-1})'),false);
 assert.equal(run('applyLatest({...data,updated:Date.now()})'),true);
 run('showFreshness()');
 assert.equal(elements.get('#notice').innerHTML,'');
+
+Object.assign(context,{AbortController,setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),clearTimeout});
+(async()=>{
+ const toast=document.querySelector('#toast'),button=elements.get('#refresh');
+ let calls=0;
+ context.fetch=async url=>{
+  calls++;
+  assert.match(url,/^state\.json/);
+  return {ok:true,json:async()=>run('({...data})')};
+ };
+ const first=run('refreshPublished(true)');
+ assert.equal(button.disabled,true);
+ await run('refreshPublished(true)');
+ await first;
+ assert.equal(calls,1);
+ assert.match(toast.textContent,/Brak nowszych/);
+ context.fetch=async()=>({ok:true,json:async()=>run('({...data,updated:data.updated+1})')});
+ await run('refreshPublished(true)');
+ assert.match(toast.textContent,/Wczytano/);
+ context.fetch=async()=>({ok:false});
+ await run('refreshPublished(true)');
+ assert.match(toast.textContent,/Nie udało/);
+ assert.equal(button.disabled,false);
+ console.log('Refresh checks passed.');
+})().catch(err=>{console.error(err);process.exitCode=1});

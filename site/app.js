@@ -198,7 +198,8 @@ function showFreshness(failed=false){
     errors.length?'Nie udało się odświeżyć kont: '+errors.map(short).join(', '):
     minutes===null?'Oczekiwanie na pierwszą synchronizację.':
     minutes>=60?'Ostatnia synchronizacja: '+fmtDate(data.updated)+'. Nowsze mecze mogą jeszcze nie być widoczne.':'';
-  if(message) notice.innerHTML='<div class="notice">'+e(message)+'</div>';
+  const action=stale||failed||errors.length?'<a class="sync-link" href="https://github.com/snvvs/boostedkicietracker/actions/workflows/tracker.yml" target="_blank" rel="noopener">Pobierz z Riot przez GitHub ↗</a>':'';
+  if(message||action) notice.innerHTML='<div class="notice"><span>'+e(message||'Czekamy na nowszy zapis. Osoba z dostępem do repozytorium może wybrać Run workflow.')+'</span>'+action+'</div>';
  }
 }
 function applyLatest(next){
@@ -208,13 +209,15 @@ function applyLatest(next){
  players=next.players;matches=next.matches;
  playerLinks();render();return true;
 }
-let pending=false;
-async function refreshPublished(){
- if(pending||data.demo||document.hidden)return;
- pending=true;
- const button=$('#refresh');
- button.disabled=true;
- const controller=new AbortController();
+let pending=null,toastTimer;
+function feedback(message){
+ const box=$('#toast');
+ clearTimeout(toastTimer);
+ box.textContent=message;
+ box.hidden=false;
+ toastTimer=setTimeout(()=>{box.hidden=true},6500);
+}
+async function checkPublished(manual,controller){
  const timeout=setTimeout(()=>controller.abort(),15000);
  try{
   const read=async file=>{
@@ -222,11 +225,47 @@ async function refreshPublished(){
    if(!response.ok)throw Error('Snapshot request failed');
    return response.json();
   };
-  const stamp=await read('updated.json');
-  if(stamp.updated>(data.updated||0))applyLatest(await read('state.json'));
+  if(!manual){
+   const stamp=await read('updated.json');
+   if(!Number.isFinite(stamp.updated))throw Error('Invalid timestamp');
+   if(stamp.updated<=(data.updated||0))return false;
+  }
+  const next=await read('state.json');
+  if(controller.signal.aborted)throw Error('Cancelled');
+  return applyLatest(next);
+ }finally{clearTimeout(timeout)}
+}
+async function refreshPublished(manual=false){
+ manual=manual===true;
+ if(data.demo||document.hidden)return;
+ if(pending){
+  if(!manual||pending.manual)return;
+  pending.controller.abort();
+ }
+ const button=$('#refresh');
+ const request={manual,controller:new AbortController()};
+ pending=request;
+ if(manual){
+  button.disabled=true;
+  button.setAttribute('aria-busy','true');
+  feedback('Sprawdzam dostępne dane…');
+ }
+ try{
+  const changed=await checkPublished(manual,request.controller);
+  if(pending!==request)return;
   showFreshness();
- }catch{showFreshness(true)}
- finally{clearTimeout(timeout);pending=false;button.disabled=false}
+  if(manual)feedback((changed?'Wczytano nowe dane. ':'Brak nowszych danych na stronie. ')+'Ostatni zapis: '+fmtDate(data.updated));
+ }catch{
+  if(pending!==request)return;
+  showFreshness(true);
+  if(manual)feedback('Nie udało się pobrać danych. Spróbuj ponownie.');
+ }finally{
+  if(pending===request){
+   pending=null;
+   button.disabled=false;
+   button.removeAttribute('aria-busy');
+  }
+ }
 }
 playerLinks();showFreshness();
 if(!data.demo&&/^https?:$/.test(location.protocol)){
@@ -250,7 +289,7 @@ document.addEventListener('change',ev=>{
  const map={range:'range',sort:'sort','match-player':'matchPlayer',outcome:'outcome','duo-player':'player','profile-player':'player',partners:'partners'};
  if(map[x.id]){ui[map[x.id]]=x.value;ui.page=0;ui.expanded.clear();render()}
 });
-$('#refresh').addEventListener('click',()=>data.demo?location.reload():refreshPublished());
+$('#refresh').addEventListener('click',()=>data.demo?location.reload():refreshPublished(true));
 window.addEventListener('hashchange',()=>{let t=location.hash.slice(1);ui.tab=tabs[t]?t:'overview';ui.page=0;ui.expanded.clear();ui.hidden.clear();render();window.scrollTo(0,0)});
 const initial=location.hash.slice(1);ui.tab=tabs[initial]?initial:'overview';render();
 fetch('https://ddragon.leagueoflegends.com/api/versions.json').then(r=>r.ok?r.json():[]).then(v=>{if(Array.isArray(v)&&typeof v[0]==='string'&&/^\d+\.\d+\.\d+$/.test(v[0])){assetVersion=v[0];render()}}).catch(()=>{});
