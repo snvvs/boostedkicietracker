@@ -6,7 +6,7 @@ on:
     paths-ignore:
       - 'data/state.json'
   schedule:
-    - cron: '2-59/5 * * * *'
+    - cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'
 permissions:
   contents: read
 concurrency:
@@ -36,7 +36,10 @@ jobs:
         if: vars.ENABLE_LIVE_TRACKING != 'false'
         env:
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
-        run: python collector/track.py
+        run: |
+          python collector/track.py
+          cp data/state.json site/state.json
+          python -c "import json; print(json.dumps({'updated':json.load(open('data/state.json'))['updated']}))" > site/updated.json
       - name: Save collected state
         if: vars.ENABLE_LIVE_TRACKING != 'false'
         run: |
@@ -44,7 +47,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/state.json
           if ! git diff --cached --quiet; then
-            git commit -m "Update ranked history [skip ci]"
+            git commit -m "Update ranked history"
             git push origin HEAD:main
           fi
       - name: Version dashboard assets for browser caches

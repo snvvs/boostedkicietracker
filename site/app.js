@@ -1,6 +1,6 @@
 'use strict';
 const data=window.TRACKER_DATA || {players:[],matches:{},updated:null,demo:false};
-const players=data.players||[], matches=data.matches||{};
+let players=data.players||[], matches=data.matches||{};
 const colors=['#c7a2ff','#64d8cb','#e6bb79','#f88da0','#80a9ff','#a2d87d'];
 const ranks={IRON:'#b7a89d',BRONZE:'#ce9671',SILVER:'#adc6d0',GOLD:'#f0c478',PLATINUM:'#77c9d2',EMERALD:'#5bd6a3',DIAMOND:'#91aafa',MASTER:'#d398f4',GRANDMASTER:'#f38b9b',CHALLENGER:'#e8d1a2'};
 const tabs={overview:['Leaderboard','Kto climbuje, kto intuje, a kto jest dzis boostowany przez ciepka?'],matches:['Match history','Mecze, buildy, wyniki i wspólne gry.'],progress:['LP tracker','Czy booster ma dzis dobry dzien?'],duo:['Premade analytics','Konta potencjalnych boosterow'],profiles:['Player profiles','Kocie profile']};
@@ -182,12 +182,59 @@ function render(){
  if(ui.tab==='overview'||ui.tab==='progress')makeChart(players);
  if(ui.tab==='profiles')makeChart(players.filter(p=>p.id===ui.player));
 }
-$('#player-nav').innerHTML=players.map(p=>'<a class="player-link" href="#profiles" data-profile="'+e(p.id)+'">'+avatar(p)+'<span>'+e(short(p))+'</span></a>').join('');
-const age=data.updated?Date.now()-data.updated:Infinity;
-$('#status-dot').classList.toggle('demo',data.demo||age>900000);
-$('#status-text').textContent=data.demo?'Tryb demo':data.updated?'Dane: '+fmtDate(data.updated):'Oczekiwanie na dane';
-if(data.demo)$('#notice').innerHTML='<div class="notice"><b>⚠ DANE DEMONSTRACYJNE</b><span>Wyniki są fikcyjne. Prawdziwe dane pojawią się po skonfigurowaniu Riot API i włączeniu trackowania.</span></div>';
-else if(age>900000||players.some(p=>p.error))$('#notice').innerHTML='<div class="notice"><b>⚠ Stan aktualizacji</b><span>'+e(!data.updated?'Tracker nie pobrał jeszcze danych.':age>900000?'Aktualizacja starsza niż 15 min. Sprawdź GitHub Actions i klucz Riot.':'Część kont nie została odświeżona. Sprawdź GitHub Actions.')+'</span></div>';
+function playerLinks(){$('#player-nav').innerHTML=players.map(p=>'<a class="player-link" href="#profiles" data-profile="'+e(p.id)+'">'+avatar(p)+'<span>'+e(short(p))+'</span></a>').join('');}
+function showFreshness(failed=false){
+ const minutes=data.updated?Math.max(0,Math.floor((Date.now()-data.updated)/60000)):null;
+ const errors=players.filter(p=>p.error);
+ const stale=minutes===null||minutes>=15;
+ $('#status-dot').classList.toggle('demo',failed||data.demo||stale||!!errors.length);
+ $('#status-text').textContent=data.demo?'Tryb demo':minutes===null?'Brak danych':stale?'Dane sprzed '+minutes+' min':'Dane: '+fmtDate(data.updated);
+ $('#status-text').title=fmtDate(data.updated);
+ const notice=$('#notice');
+ notice.innerHTML='';
+ if(data.demo)$('#notice').innerHTML='<div class="notice"><b>⚠ DANE DEMONSTRACYJNE</b><span>Wyniki są fikcyjne. Prawdziwe dane pojawią się po skonfigurowaniu Riot API i włączeniu trackowania.</span></div>';
+ else {
+  let message=failed?'Nie udało się sprawdzić nowych danych. Wyświetlam ostatni zapis.':
+    errors.length?'Nie udało się odświeżyć kont: '+errors.map(short).join(', '):
+    minutes===null?'Oczekiwanie na pierwszą synchronizację.':
+    minutes>=60?'Ostatnia synchronizacja: '+fmtDate(data.updated)+'. Nowsze mecze mogą jeszcze nie być widoczne.':'';
+  if(message) notice.innerHTML='<div class="notice">'+e(message)+'</div>';
+ }
+}
+function applyLatest(next){
+ if(next.demo||next.schema!==data.schema||!Number.isFinite(next.updated)||!Array.isArray(next.players)||!next.players.length||!next.matches)throw Error('Invalid snapshot');
+ if(next.updated<=(data.updated||0))return false;
+ Object.assign(data,next);
+ players=next.players;matches=next.matches;
+ playerLinks();render();return true;
+}
+let pending=false;
+async function refreshPublished(){
+ if(pending||data.demo||document.hidden)return;
+ pending=true;
+ const button=$('#refresh');
+ button.disabled=true;
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),15000);
+ try{
+  const read=async file=>{
+   const response=await fetch(file+'?v='+Date.now(),{cache:'no-store',signal:controller.signal});
+   if(!response.ok)throw Error('Snapshot request failed');
+   return response.json();
+  };
+  const stamp=await read('updated.json');
+  if(stamp.updated>(data.updated||0))applyLatest(await read('state.json'));
+  showFreshness();
+ }catch{showFreshness(true)}
+ finally{clearTimeout(timeout);pending=false;button.disabled=false}
+}
+playerLinks();showFreshness();
+if(!data.demo&&/^https?:$/.test(location.protocol)){
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPublished()});
+ window.addEventListener('pageshow',refreshPublished);
+ window.addEventListener('online',refreshPublished);
+ setInterval(refreshPublished,60000);
+}
 document.addEventListener('click',ev=>{
  const btn=ev.target.closest('[data-queue],[data-profile],[data-nav],[data-match],[data-page],[data-legend]');
  if(!btn)return;const d=btn.dataset;
@@ -203,7 +250,7 @@ document.addEventListener('change',ev=>{
  const map={range:'range',sort:'sort','match-player':'matchPlayer',outcome:'outcome','duo-player':'player','profile-player':'player',partners:'partners'};
  if(map[x.id]){ui[map[x.id]]=x.value;ui.page=0;ui.expanded.clear();render()}
 });
-$('#refresh').addEventListener('click',()=>location.reload());
+$('#refresh').addEventListener('click',()=>data.demo?location.reload():refreshPublished());
 window.addEventListener('hashchange',()=>{let t=location.hash.slice(1);ui.tab=tabs[t]?t:'overview';ui.page=0;ui.expanded.clear();ui.hidden.clear();render();window.scrollTo(0,0)});
 const initial=location.hash.slice(1);ui.tab=tabs[initial]?initial:'overview';render();
 fetch('https://ddragon.leagueoflegends.com/api/versions.json').then(r=>r.ok?r.json():[]).then(v=>{if(Array.isArray(v)&&typeof v[0]==='string'&&/^\d+\.\d+\.\d+$/.test(v[0])){assetVersion=v[0];render()}}).catch(()=>{});

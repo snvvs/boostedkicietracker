@@ -34,3 +34,13 @@ assert.equal((board.match(/class="score-entry /g)||[]).length,10);
 assert.equal((board.match(/class="item"/g)||[]).length,60);
 assert.equal((board.match(/class="score-entry focus /g)||[]).length,1);
 assert.equal((board.match(/ checked/g)||[]).length,1);
+
+run('data.demo=false; data.updated=Date.now()-21*60000;showFreshness()');
+assert.equal(elements.get('#notice').innerHTML,'');
+assert.match(elements.get('#status-text').textContent,/21 min/);
+run('data.updated=Date.now()-70*60000;showFreshness()');
+assert.match(elements.get('#notice').innerHTML,/synchronizacja/);
+assert.equal(run('applyLatest({...data,updated:data.updated-1})'),false);
+assert.equal(run('applyLatest({...data,updated:Date.now()})'),true);
+run('showFreshness()');
+assert.equal(elements.get('#notice').innerHTML,'');
