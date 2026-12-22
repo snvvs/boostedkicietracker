@@ -1,0 +1,33 @@
+name: One-time match analysis
+on:
+  push:
+    branches: [analysis/history-20261222]
+permissions:
+  contents: read
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Inventory
+        env:
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+        run: python collector/history.py list
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inventory
+          path: inventory.cms
+          retention-days: 1
+      - name: Collect match details
+        env:
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+        run: python collector/history.py details
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: history
+          path: history.cms
+          retention-days: 1
