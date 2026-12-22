@@ -1,0 +1,35 @@
+name: Historia duo
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: duo-history
+  cancel-in-progress: false
+jobs:
+  report:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pobierz mecze z ostatnich 730 dni
+        env:
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+        run: |
+          python collector/history.py list
+          python collector/history.py details
+      - name: Zaszyfruj raport
+        run: |
+          python -m pip install cryptography
+          python collector/build_report.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Historia-duo
+          path: Duo.html
+          if-no-files-found: error
+          retention-days: 1
+      - name: Instrukcja
+        run: echo 'Pobierz Historia-duo z sekcji Artifacts. Rozpakuj ZIP, otwórz Duo.html w przeglądarce i wybierz lokalny klucz-duo.pem. Nie dodawaj klucza do repozytorium.' >> "$GITHUB_STEP_SUMMARY"

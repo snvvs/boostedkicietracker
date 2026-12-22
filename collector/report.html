@@ -1,0 +1,84 @@
+<!DOCTYPE html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"><title>Boosted Kicie · Historia wspólnych gier</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e1018;color:#f1f2fa;font:15px/1.5 system-ui,sans-serif;--muted:#a9b0c7;--mint:#68e0bd;--line:#303447;--pink:#ffa4cb;color-scheme:dark}main{max-width:1180px;margin:auto;padding:30px 22px 65px}header,.row,nav,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:18px}strong{letter-spacing:2px}em{color:var(--pink);font-style:normal}small,p,footer{color:var(--muted)}h1{font-size:clamp(27px,4vw,41px);letter-spacing:-1.5px;margin:26px 0 12px}h2{font-size:19px;margin:0 auto 0 0}p{margin:7px 0 16px}button,input,select{background:#1b1e2b;color:inherit;border:1px solid #393e54;padding:10px 14px;border-radius:10px;font:inherit;max-width:100%}button,select{cursor:pointer}button:hover,select:hover{border-color:var(--pink)}button.on{color:#181420;background:var(--pink);border-color:transparent;font-weight:700}nav button{font-weight:600}.tools{margin:22px 0 14px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:26px}.stats div{padding:15px;background:#1a1d2b;border:1px solid var(--line);border-radius:13px}.stats b{font-size:24px;display:block;font-variant-numeric:tabular-nums}.box{overflow:auto;border:1px solid var(--line);border-radius:14px;background:#161924;margin:12px 0 24px;max-height:520px}table{border-collapse:separate;border-spacing:0;width:100%;text-align:left;font-variant-numeric:tabular-nums;font-size:14px}th,td{padding:10px 13px;border-bottom:1px solid #282c3a;white-space:nowrap}th{position:sticky;top:0;background:#242839;color:#c5cbe0;text-transform:uppercase;font-size:11px;letter-spacing:.7px}tr:hover td,tr.active td{background:#222638}td button{padding:0;background:none;color:var(--pink);border:0;font-weight:650}td button:hover{text-decoration:underline}.W{color:var(--mint)}.L{color:#ff8795}.R{color:#e5c777}.mates{white-space:normal;min-width:255px;font-size:13px}#detail{scroll-margin:20px}footer{font-size:13px;max-width:880px}input{min-width:165px}#reset{color:var(--pink)}@media(max-width:680px){main{padding:16px 12px}.stats{grid-template-columns:1fr 1fr}.stats div{padding:10px}button,input,select{font-size:14px;padding:8px}nav,.tools,.row{gap:7px}td{padding:9px}h2{width:100%}th{padding:9px 7px}}
+</style>
+<section id="lock" style="margin:15vh auto;padding:24px;max-width:560px"><strong>BOOSTED <em>KICIE</em></strong><h1>Historia wspólnych gier</h1><p id="msg">Wybierz klucz-duo.pem na swoim urządzeniu. Plik pozostaje w przeglądarce.</p><input type="file" id="pem" accept=".pem"></section><main hidden><header><strong>BOOSTED <em>KICIE</em></strong><small id="range"></small></header>
+<h1>Historia wspólnych gier</h1>
+<nav id="accounts"></nav>
+<p id="coverage"></p>
+<div class="tools"><select id="queue" aria-label="Kolejka"></select><select id="year" aria-label="Rok"><option value="">Wszystkie lata</option></select><button id="reset" hidden>Wyczyść wybór</button></div>
+<div class="stats" id="stats"></div>
+<div class="row"><h2>Współgracze</h2><input placeholder="Szukaj po nicku" aria-label="Szukaj po nicku" id="search"><select id="min" aria-label="Minimalna liczba meczów"><option value="2">2+ mecze</option><option value="5">5+ meczów</option><option value="1">Wszyscy</option></select></div>
+<p>Kliknij nick, aby zobaczyć wspólne gry. Seria oznacza kolejne mecze na koncie z tą osobą, z przerwami do 45 min. Nawet długa seria nie potwierdza wspólnego lobby.</p>
+<div class="box" id="people"></div>
+<div class="row" id="detail"><h2 id="who"></h2><button id="clear" hidden>Pokaż wszystkie gry</button></div><p id="summary"></p>
+<div class="box" id="history"></div>
+<footer>Źródło danych o meczach i składach — Riot Match-V5. Daty pokazują początek gry w czasie polskim, obliczony z końca i długości meczu. Nazwy trybów według tabeli kolejek Riot. Konta łączone według identyfikatora gracza. W tabeli widoczny jest ostatni znany nick, a przy meczu nick z danej gry. WR pomija gry oznaczone R przez tracker (poniżej 5 minut lub wczesne poddanie). W trybach grupowych widoczny jest skład drużyny, a nie potwierdzone osoby z jednej grupy. W trybach z więcej niż czterema współgraczami oraz na Arenie pomijamy przypisanie par. Tryby bez zweryfikowanej nazwy mają numer kolejki. Luki w historii mogą wpływać na długość serii.</footer></main>
+<script>
+const decode=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+document.getElementById('pem').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ const msg=document.getElementById('msg');
+ try{
+  const pem=(await file.text()).replace(/-----[^-]+-----|\s/g,'');
+  const priv=await crypto.subtle.importKey('pkcs8',decode(pem),{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
+  const raw=await crypto.subtle.decrypt({name:'RSA-OAEP'},priv,decode('WRAPPED_KEY'));
+  const aes=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+  const bytes=decode('SEALED_DATA');
+  const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},aes,bytes.slice(12));
+  const result=JSON.parse(new TextDecoder().decode(clear));
+  document.getElementById('range').textContent=result.start+' – '+result.end+' · czas polski';
+  show(result.players);
+  document.querySelector('main').hidden=false;
+  document.getElementById('lock').hidden=true;
+ }catch{msg.textContent='Nie udało się otworzyć raportu. Wybierz właściwy klucz w aktualnej przeglądarce.'}
+ finally{e.target.value=''}
+};
+function show(data){
+
+const $=id=>document.getElementById(id),esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+let p,selected=null;
+function stat(g){
+ let w=g.filter(x=>x.w==='W').length,l=g.filter(x=>x.w==='L').length,r=g.length-w-l;
+ return [w+'W / '+l+'L'+(r?' / '+r+'R':''),w+l?(100*w/(w+l)).toFixed(1).replace('.',',')+'%':'—'];
+}
+function table(labels,body){return '<table><thead><tr>'+labels.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+(body||'<tr><td colspan="9">Brak wyników dla tych filtrów.</td></tr>')+'</tbody></table>'}
+function openPlayer(i){
+ p=data[i];selected=null;
+ $('year').innerHTML='<option value="">Wszystkie lata</option>'+[...new Set(p.games.map(g=>g.date.slice(0,4)))].reverse().map(y=>'<option>'+y+'</option>').join('');
+ $('accounts').innerHTML=data.map((a,n)=>'<button data-idx="'+n+'" class="'+(n===i?'on':'')+'">'+esc(a.name)+'</button>').join('');
+ $('coverage').textContent='Odczytano '+p.games.length+' z '+p.total+' meczów zwróconych przez API.'+(p.games.length?' Od '+p.games[0].date+' do '+p.games.at(-1).date+'.':'');
+ $('queue').innerHTML='<option value="">Wszystkie tryby</option>'+[...new Set(p.games.map(x=>x.q))].sort((a,b)=>(a==='Solo/Duo'?-1:b==='Solo/Duo'?1:a.localeCompare(b))).map(q=>'<option>'+esc(q)+'</option>').join('');
+ $('queue').value='Solo/Duo';$('search').value='';$('year').value='';$('min').value='2';render()
+}
+function render(){
+ let games=p.games.filter(x=>(!$('queue').value||x.q===$('queue').value)&&x.date.startsWith($('year').value));
+ let by=new Map();
+ for(let g of games)for(let [id] of g.team){
+  if(!by.has(id))by.set(id,[]);
+  by.get(id).push(g)
+ }
+ const list=[...by].sort((a,b)=>b[1].length-a[1].length||b[1].at(-1).t-a[1].at(-1).t);
+ const [score,wr]=stat(games);
+ $('stats').innerHTML=[['Mecze',games.length],['Bilans',score],['Win rate',wr],['Współgracze 2+',list.filter(x=>x[1].length>=2).length]].map(([l,v])=>'<div><small>'+l+'</small><b>'+v+'</b></div>').join('');
+ $('people').innerHTML=table(['Gracz','Gry','Bilans','WR','Najdłuższa seria','Pierwsza gra','Ostatnia gra'],list.filter(([id,g])=>g.length>=+$('min').value&&p.users[id].names.some(n=>n.toLowerCase().includes($('search').value.trim().toLowerCase()))).map(([id,g])=>{
+  let best=1,run=1;for(let i=1;i<g.length;i++){run=g[i].i===g[i-1].i+1&&g[i].t-g[i-1].end<=2700000?run+1:1;best=Math.max(best,run)}
+  let [s,w]=stat(g);
+  return '<tr class="'+(selected===id?'active':'')+'"><td><button data-id="'+id+'">'+esc(p.users[id].name)+'</button></td><td>'+g.length+'</td><td>'+s+'</td><td class="W">'+w+'</td><td>'+best+'</td><td>'+g[0].date+'</td><td>'+g.at(-1).date+'</td></tr>'
+ }).join(''));
+ let rows=selected===null?games:by.get(selected)||[];
+ $('clear').hidden=$('reset').hidden=selected===null;
+ $('who').textContent=selected===null?'Historia meczów':p.name+' × '+p.users[selected].name;
+ $('summary').textContent=rows.length+' gier · '+stat(rows).join(' · ')+(selected!==null&&p.users[selected].names.length>1?' · Nicki z historii konta — '+p.users[selected].names.join(', '):'');
+ $('history').innerHTML=table(['Początek','Tryb','Wynik','Postać','K / D / A','Czas','W drużynie','ID meczu'],rows.slice().reverse().map(g=>'<tr><td>'+g.date+'</td><td>'+esc(g.q)+'</td><td class="'+g.w+'">'+g.w+'</td><td>'+esc(g.c)+'</td><td>'+g.kda+'</td><td>'+Math.floor(g.d/60)+':'+String(g.d%60).padStart(2,'0')+'</td><td class="mates">'+(!g.team.length?'Skład pominięty':g.team.map(([i,c,n])=>'<span class="'+(i===selected?'W':'')+'">'+esc(n)+' · '+esc(c)+'</span>').join('<br>'))+'</td><td>'+esc(g.id)+'</td></tr>').join(''));
+ $('history').scrollTop=0
+}
+$('accounts').onclick=e=>{if(e.target.dataset.idx!==undefined)openPlayer(+e.target.dataset.idx)};
+$('people').onclick=e=>{if(e.target.dataset.id!==undefined){selected=+e.target.dataset.id;render();$('detail').scrollIntoView()}};
+for(let id of ['clear','reset'])$(id).onclick=()=>{selected=null;render()};
+for(let id of ['queue','year','min'])$(id).onchange=()=>{if(id!=='min')selected=null;render();$('people').scrollTop=0};
+$('search').oninput=()=>{render();$('people').scrollTop=0};
+openPlayer(0)
+}
+</script></html>
