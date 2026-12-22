@@ -28,3 +28,9 @@ run('ui.tab="profiles";ui.player="k3";render()');assert.ok(view().includes(run("
 run('ui.range="1";render()');assert.equal(run('archived(players[2]).every(m=>m.end>=startTime())'),true);
 assert.equal(run('e("<script>")'),'&lt;script&gt;');
 console.log('Frontend smoke checks passed.');
+
+const board=run('matchup(matchRows("all")[0].m,matchRows("all")[0].p)');
+assert.equal((board.match(/class="score-entry /g)||[]).length,10);
+assert.equal((board.match(/class="item"/g)||[]).length,60);
+assert.equal((board.match(/class="score-entry focus /g)||[]).length,1);
+assert.equal((board.match(/ checked/g)||[]).length,1);

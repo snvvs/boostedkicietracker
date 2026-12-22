@@ -90,13 +90,32 @@ function overview(){
  const recent=matchRows('all').slice(0,5).map(({m,p,x,lp})=>'<a class="recent" href="#matches"><span class="result-mark '+(x.win?'win':'')+'"></span>'+champ(x.champion)+'<div class="recent-main"><strong>'+e(short(p))+'</strong><small>'+e(x.champion)+' · '+fmtDate(m.end)+'</small></div><div class="recent-end"><span class="'+deltaClass(lp)+'">'+signed(lp)+'</span><small>'+e(x.kills+'/'+x.deaths+'/'+x.assists)+'</small></div></a>').join('');
  return metrics+panel('Ranking kici','Win rate i liczba gier z wybranego okresu.',table,sort)+'<div class="subgrid">'+chartPanel(players)+panel('Ostatnie mecze','Najnowsze gierki boos','<div class="recent-list">'+(recent||empty('Brak meczów w tym okresie.'))+'</div>','<button class="outline" data-nav="matches">Wszystkie ›</button>')+'</div>';
 }
-function scoreTable(m,team){
- const roster=m.participants.filter(x=>x.team===team);
- return '<div class="team-title '+(roster[0]?.win?'positive':'negative')+'">'+(team===100?'Niebieska':'Czerwona')+' drużyna · '+(roster[0]?.win?'Victory':'Defeat')+'</div><div class="table-wrap"><table class="score-table"><thead><tr><th>Gracz</th><th>KDA</th><th>CS</th><th>Gold</th><th>Damage</th><th>Build</th></tr></thead><tbody>'+roster.map(x=>'<tr><td><div class="player-cell '+(tracked(x.id)?'tracked':'')+'">'+champ(x.champion)+'<span>'+e(x.name)+'<small>'+e(x.champion)+' · '+e(x.role)+'</small></span></div></td><td>'+x.kills+'/'+x.deaths+'/'+x.assists+'</td><td>'+x.cs+'</td><td>'+num(x.gold)+'</td><td>'+num(x.damage)+'</td><td>'+itemsHtml(x.items)+'</td></tr>').join('')+'</tbody></table></div>';
+const laneOrder=['TOP','JUNGLE','MIDDLE','BOTTOM','UTILITY'];
+const laneNames=['TOP','JG','MID','ADC','SUP'];
+function scoreTable(m,team,focus){
+ const lane=x=>laneOrder.indexOf(x.role)<0?5:laneOrder.indexOf(x.role);
+ const roster=m.participants.filter(x=>x.team===team).sort((a,b)=>lane(a)-lane(b));
+ const sum=key=>roster.reduce((n,x)=>n+(x[key]||0),0);
+ const blue=team===100, name=blue?'Niebiescy':'Czerwoni';
+ const result=m.remake?'Remake':roster[0]?.win?'Victory':'Defeat';
+ const total=['kills','deaths','assists'].map(sum).join(' / ');
+ const rows=roster.map(x=>{
+  const kda='<b class="positive">'+x.kills+'</b> / <b class="negative">'+x.deaths+'</b> / <b class="gold">'+x.assists+'</b>';
+  const caption=e(x.champion)+' · '+(laneNames[lane(x)]||'—');
+  const identity='<div class="score-id">'+champ(x.champion)+'<div><strong title="'+e(x.name)+'">'+e(x.name)+'</strong><small>'+caption+'</small></div></div>';
+  const stats='<div class="score-stats"><div>'+kda+'</div><small title="'+num(x.gold)+' gold · '+num(x.damage)+' damage">'+x.cs+' CS · '+(x.gold/1000).toFixed(1)+'k gold</small><small>'+num(x.damage)+' DMG</small></div>';
+  return '<tr><td><div class="score-entry '+(x.id===focus?'focus ':'')+(tracked(x.id)?'tracked':'')+'">'+identity+stats+itemsHtml(x.items)+'</div></td></tr>';
+ }).join('');
+ return '<section class="team-block '+(blue?'blue':'red')+'"><div class="score-head"><strong>'+name+'</strong><span class="'+(m.remake?'muted':roster[0]?.win?'positive':'negative')+'">'+result+'</span><span>'+total+'</span></div><table class="score-table"><tbody>'+rows+'</tbody></table></section>';
+}
+function matchup(m,p){
+ const group=e('side-'+p.id+'-'+m.id), blue=part(m,p)?.team===100;
+ const toggle=(side,label,on)=>'<label><input type="radio" name="'+group+'" value="'+side+'" '+(on?'checked':'')+'><span>'+label+'</span></label>';
+ return '<div class="team-toggle">'+toggle('blue','Niebiescy',blue)+toggle('red','Czerwoni',!blue)+'</div><div class="team-grid">'+scoreTable(m,100,p.key)+scoreTable(m,200,p.key)+'</div>';
 }
 function matchCard({m,p,x,lp}){
  const key=p.id+'-'+m.id;const expanded=ui.expanded.has(key);const partners=candidates(m,p);
- return '<article class="match-card '+(m.remake?'':x.win?'win':'loss')+'"><button class="match-row" data-match="'+e(key)+'" aria-expanded="'+expanded+'"><div class="player-cell">'+champ(x.champion)+'<div><strong>'+e(short(p))+'</strong><small>'+e(x.champion)+' · '+fmtDate(m.end)+'</small></div></div><div><strong class="'+(m.remake?'muted':x.win?'positive':'negative')+'">'+(m.remake?'Remake':x.win?'Victory':'Defeat')+'</strong><small class="kda">'+x.kills+' / '+x.deaths+' / '+x.assists+' · '+x.cs+' CS</small></div>'+itemsHtml(x.items)+'<div class="partners"><strong>'+(!partners.length?'—':ui.queue==='solo'?'Potencjalne duo':'Wspólna drużyna')+'</strong><span class="partner-label">'+e(partners.map(a=>a.name.split('#')[0]).join(', ')||'Brak wykrytego partnera')+'</span></div><div><strong class="delta '+deltaClass(lp)+'">'+signed(lp)+'</strong><small class="duration">'+duration(m.duration)+'</small></div><span class="muted">'+(expanded?'⌃':'⌄')+'</span></button>'+(expanded?'<div class="match-details">'+scoreTable(m,100)+scoreTable(m,200)+'</div>':'')+'</article>';
+ return '<article class="match-card '+(m.remake?'':x.win?'win':'loss')+'"><button class="match-row" data-match="'+e(key)+'" aria-expanded="'+expanded+'"><div class="player-cell">'+champ(x.champion)+'<div><strong>'+e(short(p))+'</strong><small>'+e(x.champion)+' · '+fmtDate(m.end)+'</small></div></div><div><strong class="'+(m.remake?'muted':x.win?'positive':'negative')+'">'+(m.remake?'Remake':x.win?'Victory':'Defeat')+'</strong><small class="kda">'+x.kills+' / '+x.deaths+' / '+x.assists+' · '+x.cs+' CS</small></div>'+itemsHtml(x.items)+'<div class="partners"><strong>'+(!partners.length?'—':ui.queue==='solo'?'Potencjalne duo':'Wspólna drużyna')+'</strong><span class="partner-label">'+e(partners.map(a=>a.name.split('#')[0]).join(', ')||'Brak wykrytego partnera')+'</span></div><div><strong class="delta '+deltaClass(lp)+'">'+signed(lp)+'</strong><small class="duration">'+duration(m.duration)+'</small></div><span class="muted">'+(expanded?'⌃':'⌄')+'</span></button>'+(expanded?'<div class="match-details">'+matchup(m,p)+'</div>':'')+'</article>';
 }
 function matchHistory(profile=false){
  const chosen=profile?ui.player:ui.matchPlayer;
@@ -188,3 +207,4 @@ $('#refresh').addEventListener('click',()=>location.reload());
 window.addEventListener('hashchange',()=>{let t=location.hash.slice(1);ui.tab=tabs[t]?t:'overview';ui.page=0;ui.expanded.clear();ui.hidden.clear();render();window.scrollTo(0,0)});
 const initial=location.hash.slice(1);ui.tab=tabs[initial]?initial:'overview';render();
 fetch('https://ddragon.leagueoflegends.com/api/versions.json').then(r=>r.ok?r.json():[]).then(v=>{if(Array.isArray(v)&&typeof v[0]==='string'&&/^\d+\.\d+\.\d+$/.test(v[0])){assetVersion=v[0];render()}}).catch(()=>{});
+
