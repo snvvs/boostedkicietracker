@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11131b">
+  <meta name="description" content="BoostedKicieTracker — ranked analytics for six League of Legends players.">
+  <title>BoostedKicieTracker</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" aria-label="BoostedKicieTracker">
+        <div class="brand-logo"><span>ฅ</span></div>
+        <div><strong>BOOSTED<span>KICIE</span></strong><small>RANKED TRACKER</small></div>
+      </a>
+      <div class="nav-label">TRACKER</div>
+      <nav aria-label="Nawigacja główna">
+        <a href="#overview" data-tab="overview"><span class="nav-icon">◈</span>Leaderboard</a>
+        <a href="#matches" data-tab="matches"><span class="nav-icon">☷</span>Match history</a>
+        <a href="#progress" data-tab="progress"><span class="nav-icon">↗</span>LP tracker</a>
+        <a href="#duo" data-tab="duo"><span class="nav-icon">♧</span>Premade analytics</a>
+        <a href="#profiles" data-tab="profiles"><span class="nav-icon">◎</span>Player profiles</a>
+      </nav>
+      <div class="sidebar-players"><div class="nav-label">KICIE · 6</div><div id="player-nav"></div></div>
+      <div class="sidebar-bottom"><span class="server-icon">EU</span><div><strong>EUNE</strong><small>6 obserwowanych kont</small></div></div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <div class="breadcrumbs">BoostedKicie <span>/</span> <strong id="breadcrumb">Leaderboard</strong></div>
+        <div class="top-status"><span id="status-dot"></span><span id="status-text">Ładowanie</span><button id="refresh" title="Odśwież dane" aria-label="Odśwież dane">↻</button></div>
+      </header>
+      <div class="content">
+        <div id="notice"></div>
+        <section class="page-head">
+          <div><div class="eyebrow"><span class="dot"></span> EUNE RANKED</div><h1 id="page-title">Leaderboard</h1><p id="page-description"></p></div>
+          <div class="controls">
+            <div class="segmented" id="queue-controls" aria-label="Kolejka"><button data-queue="solo" class="selected">Solo / Duo</button><button data-queue="flex">Flex</button></div>
+            <select id="range" aria-label="Zakres dat"><option value="7">7 dni</option><option value="1">24 h</option><option value="30">30 dni</option><option value="all">Cały okres</option></select>
+          </div>
+        </section>
+        <div id="view" aria-live="polite"></div>
+        <footer>BoostedKicieTracker is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>
+      </div>
+    </main>
+  </div>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

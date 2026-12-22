@@ -1,0 +1,28 @@
+// Lightweight rendering/interaction smoke tests (no browser dependency).
+const vm = require('node:vm');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const root = path.join(__dirname,'..','site');
+const el = () => ({innerHTML:'',textContent:'',value:'',classList:{toggle(){}},setAttribute(){},removeAttribute(){},addEventListener(){},scrollIntoView(){}});
+const elements = new Map();
+const document = {querySelector(s){if(s==='#lp-chart')return null;if(!elements.has(s))elements.set(s,el());return elements.get(s)},querySelectorAll(){return []},addEventListener(){}};
+const context = {console, document,window:{addEventListener(){},scrollTo(){}},location:{hash:'',reload(){}},fetch:()=>Promise.reject(Error('offline')),Intl,Date,Map,Set};
+vm.createContext(context);
+vm.runInContext(fs.readFileSync(path.join(root,'data.js'),'utf8'),context);
+vm.runInContext(fs.readFileSync(path.join(root,'app.js'),'utf8'),context);
+const run = source=>vm.runInContext(source,context);
+const view = ()=>elements.get('#view').innerHTML;
+assert.match(view(),/Ranking graczy/);
+assert.ok(view().includes(run("short(players[0])")));
+assert.equal(run('players.length'),6);
+assert.equal(run('matchRows("all").length>0'),true);
+run('ui.queue="flex";render()');assert.match(view(),/Flex/);
+run('ui.tab="matches";render()');assert.match(view(),/match-card/);
+run('ui.expanded.add(matchRows("all")[0].p.id+"-"+matchRows("all")[0].m.id);render()');assert.match(view(),/Niebieska drużyna/);
+run('ui.tab="duo";render()');assert.match(view(),/Wspólne gry/);
+run('ui.tab="progress";render()');assert.match(view(),/Porównanie LP/);
+run('ui.tab="profiles";ui.player="k3";render()');assert.ok(view().includes(run("short(players[2])")));
+run('ui.range="1";render()');assert.equal(run('archived(players[2]).every(m=>m.end>=startTime())'),true);
+assert.equal(run('e("<script>")'),'&lt;script&gt;');
+console.log('Frontend smoke checks passed.');
