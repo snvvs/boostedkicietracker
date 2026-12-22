@@ -23,7 +23,7 @@ const deltaClass=n=>n===null||n===undefined?'muted':n>0?'positive':n<0?'negative
 const rate=(w,l)=>w+l?Math.round(100*w/(w+l)):null;
 const num=n=>n==null?'—':new Intl.NumberFormat('pl-PL').format(n);
 const initials=name=>name.slice(0,2).toUpperCase();
-const avatar=(p,large=false)=>'<span class="avatar '+(large?'large':'')+'" style="--pc:'+colors[playerIndex(p)]+'">'+e(initials(short(p)))+'</span>';
+const avatar=(p,large=false)=>'<span class="avatar '+(large?'large':'')+'" style="--pc:'+colors[playerIndex(p)]+'">'+e(initials(short(p)))+(/^k[1-6]$/.test(p.id)?'<img data-asset src="avatars/'+p.id+'.webp" alt="">':'')+'</span>';
 function rankName(r){return r?r.tier[0]+r.tier.slice(1).toLowerCase()+(r.tier==='MASTER'||r.tier==='GRANDMASTER'||r.tier==='CHALLENGER'?'':' '+r.division):'Unranked'}
 function rankHtml(r){return '<div class="rank-cell"><span class="rank-glyph" style="--rank:'+(ranks[r?.tier]||'#7c8294')+'">'+e(r?r.tier.slice(0,2):'—')+'</span><div><strong>'+e(rankName(r))+'</strong><small>'+(r?e(r.lp)+' LP':'Brak rangi')+'</small></div></div>'}
 function img(path,alt){return assetVersion?'<img loading="lazy" src="https://ddragon.leagueoflegends.com/cdn/'+encodeURIComponent(assetVersion)+'/img/'+path+'" alt="'+e(alt)+'" data-asset>':''}
