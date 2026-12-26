@@ -23,10 +23,11 @@
       <div class="segmented" role="group" aria-label="Kolejka"><button data-queue="solo">Solo / Duo</button><button data-queue="flex">Flex</button></div>
       <select id="range" aria-label="Zakres dat"><option value="7">7 dni</option><option value="1">24 h</option><option value="30">30 dni</option><option value="all">Cały okres</option></select>
     </section>
+    <section id="awards" aria-label="Wyróżnienia"></section>
     <div id="view" aria-live="polite"></div>
     <dialog id="history" aria-labelledby="history-title">
       <header class="history-head"><div><h2 id="history-title"></h2><small id="period"></small></div><button id="close" aria-label="Zamknij historię" autofocus>×</button></header>
-      <div id="games"></div>
+      <div id="profile"></div><h3 class="games-label">Historia meczów</h3><div id="games"></div>
     </dialog>
     <footer>BoostedKicieTracker is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>
   </main>

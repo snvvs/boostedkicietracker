@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"collector"))
-from track import score, rank_data, attribute_lp, public_id, collect, new_state, QUEUES
+from track import live_status, RiotError, score, rank_data, attribute_lp, public_id, collect, new_state, QUEUES
 
 def entry(lp=50,wins=10,losses=5,tier="EMERALD",division="II"):
     return {"tier":tier,"rank":division,"leaguePoints":lp,"wins":wins,"losses":losses}
@@ -11,6 +11,18 @@ def match(end=2000,win=True,remake=False):
     return {"id":"EUN1_1","end":end,"remake":remake,"participants":[{"id":"test","win":win}]}
 
 class TrackTests(unittest.TestCase):
+    def test_live_status(self):
+        from unittest.mock import Mock
+        api = Mock()
+        api.get.return_value = {"gameId": 123, "gameQueueConfigId": 440, "participants": ["private"]}
+        status = live_status(api, "eun1", "test")
+        self.assertEqual(set(status), {"active", "queue", "checked"})
+        self.assertTrue(status["active"])
+        api.get.return_value = None
+        self.assertFalse(live_status(api, "eun1", "test")["active"])
+        api.get.side_effect = RiotError(403, "denied")
+        self.assertIsNone(live_status(api, "eun1", "test"))
+
     def test_tier_crossing(self):
         old=rank_data(entry(92,tier="EMERALD",division="I"))
         new=rank_data(entry(18,tier="DIAMOND",division="IV"))
@@ -33,6 +45,7 @@ class TrackTests(unittest.TestCase):
 class MockAPI:
     def __init__(self):self.round=0
     def get(self,region,path,query=None,optional=False):
+        if "/spectator/" in path: return None
         if "/by-riot-id/" in path:
             return {"puuid":"test-private-puuid","gameName":"test","tagLine":"EUNE"}
         if "/ids" in path:

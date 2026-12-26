@@ -53,6 +53,14 @@ jobs:
       - name: Version dashboard assets for browser caches
         run: |
           sed -i -E "s/(style\.css|app\.js|data\.js)\"/\1?v=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"/g" site/index.html
+      - name: Bundle League rank icons
+        run: |
+          mkdir -p site/ranks
+          for tier in iron bronze silver gold platinum emerald diamond master grandmaster challenger; do
+            (curl -fsSL --max-time 15 --retry 1 "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-emblem/emblem-$tier.png" -o "site/ranks/$tier.png" || rm -f "site/ranks/$tier.png") &
+          done
+          wait
+          echo "Rank icons: $(ls site/ranks | wc -l)"
       - name: Prepare Pages
         uses: actions/configure-pages@v5
       - name: Upload site

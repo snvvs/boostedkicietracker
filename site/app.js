@@ -4,7 +4,7 @@ let players=data.players||[], matches=data.matches||{};
 const colors=['#c7a2ff','#64d8cb','#e6bb79','#f88da0','#80a9ff','#a2d87d'];
 const ranks={IRON:'#b7a89d',BRONZE:'#ce9671',SILVER:'#adc6d0',GOLD:'#f0c478',PLATINUM:'#77c9d2',EMERALD:'#5bd6a3',DIAMOND:'#91aafa',MASTER:'#d398f4',GRANDMASTER:'#f38b9b',CHALLENGER:'#e8d1a2'};
 const ui={queue:'solo',range:'7',player:null,page:0,expanded:new Set()};
-let assetVersion='';
+let assetVersion='16.24.1';
 const e=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const $=s=>document.querySelector(s);
 const short=p=>p?.riotId?.split('#')[0]||'—';
@@ -24,7 +24,11 @@ const num=n=>n==null?'—':new Intl.NumberFormat('pl-PL').format(n);
 const initials=name=>name.slice(0,2).toUpperCase();
 const avatar=(p,large=false)=>'<span class="avatar '+(large?'large':'')+'" style="--pc:'+colors[playerIndex(p)]+'">'+e(initials(short(p)))+(/^k[1-6]$/.test(p.id)?'<img data-asset src="avatars/'+p.id+'.webp" alt="">':'')+'</span>';
 function rankName(r){return r?r.tier[0]+r.tier.slice(1).toLowerCase()+(r.tier==='MASTER'||r.tier==='GRANDMASTER'||r.tier==='CHALLENGER'?'':' '+r.division):'Unranked'}
-function rankHtml(r){return '<div class="rank-cell"><span class="rank-glyph" style="--rank:'+(ranks[r?.tier]||'#7c8294')+'">'+e(r?r.tier.slice(0,2):'—')+'</span><div><strong>'+e(rankName(r))+'</strong><small>'+(r?e(r.lp)+' LP':'Brak rangi')+'</small></div></div>'}
+function rankHtml(r){
+ const tier=r?.tier?.toLowerCase();
+ const icon=tier?'<img class="crest" data-asset data-fallback="https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-emblem/emblem-'+e(tier)+'.png" src="ranks/'+e(tier)+'.png" alt="">':'';
+ return '<div class="rank-cell">'+icon+'<div><strong>'+e(rankName(r))+'</strong><small>'+(r?e(r.lp)+' LP':'Brak rangi')+'</small></div></div>';
+}
 function img(path,alt){return assetVersion?'<img loading="lazy" src="https://ddragon.leagueoflegends.com/cdn/'+encodeURIComponent(assetVersion)+'/img/'+path+'" alt="'+e(alt)+'" data-asset>':''}
 function champ(name){return '<span class="champ" title="'+e(name)+'">'+e(initials(name||'?'))+img('champion/'+encodeURIComponent(name)+'.png',name)+'</span>'}
 function itemsHtml(items){return '<div class="items">'+(items||[]).slice(0,6).map(id=>'<span class="item" title="'+(id?'Item '+e(id):'Pusty slot')+'">'+(id?'•':'–')+(id?img('item/'+Number(id)+'.png','Item '+id):'')+'</span>').join('')+'</div>'}
@@ -66,16 +70,66 @@ function candidates(m,p){
 }
 function empty(text){return '<div class="empty">'+e(text)+'</div>'}
 function bar(wr){return '<div class="bar"><i style="width:'+(wr??0)+'%"></i></div>'}
+function liveBadge(p){
+ const l=p.live;
+ if(!l?.active||Date.now()-l.checked>600000)return '';
+ const queue=({420:'Solo/Duo',440:'Flex',450:'ARAM'})[l.queue]||'W grze';
+ return '<b class="live" data-until="'+(l.checked+600000)+'" title="'+queue+' · sprawdzono '+fmtDate(l.checked)+'">LIVE</b>';
+}
+function form(p){
+ const games=archived(p,false).filter(m=>!m.remake).map(m=>part(m,p).win);
+ let n=0;
+ while(n<games.length&&games[n]===games[0])n++;
+ const tiles=Array.from({length:5},(_,i)=>games[4-i]).map(w=>w===undefined?'<i></i>':'<i class="'+(w?'won':'lost')+'" title="'+(w?'Wygrana':'Porażka')+'">'+(w?'W':'L')+'</i>').join('');
+ return '<div class="form" title="Ostatnie gry w kolejce, najnowsza po prawej">'+tiles+'<b class="'+(!n?'muted':games[0]?'positive':'negative')+'">'+(n?n+(games[0]?'W':'L'):'—')+'</b></div>';
+}
+function awards(){
+ const list=players.map(p=>({p,g:gain(p),n:stats(p).g}));
+ const up=list.filter(x=>x.g>0).sort((a,b)=>b.g-a.g)[0];
+ const down=list.filter(x=>x.g<0).sort((a,b)=>a.g-b.g)[0];
+ const active=list.filter(x=>x.n).sort((a,b)=>b.n-a.n)[0];
+ const card=(title,x,path,games=false)=>'<button class="award" '+(x?'data-player="'+e(x.p.id)+'"':'disabled')+'>'+
+ '<span class="award-label"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'+title+'</span>'+
+ (x?'<span class="winner">'+avatar(x.p)+'<strong>'+e(short(x.p))+'</strong><b>'+(games?x.n+(x.n===1?' gra':x.n%10>=2&&x.n%10<=4&&!(x.n%100>=12&&x.n%100<=14)?' gry':' gier'):signed(x.g))+'</b></span>':'<span class="winner muted">'+(games?'Brak gier':title.includes('spadek')?'Nikt nie stracił LP':'Brak wzrostu LP')+'</span>')+'</button>';
+ return card('Największy climb',up,'M3 18L10 11L14 15L22 6M15 6H22V13')+card('Największy spadek',down,'M3 6L10 13L14 9L22 18M15 18H22V11')+card('Największy no-life',active,'M8 3H16M12 3V6M20 14A8 8 0 1 1 4 14A8 8 0 1 1 20 14M12 14L15 10',true);
+}
+function graph(p){
+ const points=series(p);
+ if(points.length<2)return '<p class="muted">Wykres pojawi się po kolejnym pomiarze LP.</p>';
+ const base=points[0].rank.score, values=points.map(x=>x.rank.score-base);
+ const low=Math.min(...values), high=Math.max(...values), t=points[0].at;
+ const end=Math.max(t+1,qs(p).lastChecked||points.at(-1).at);
+ const x=v=>8+324*(v-t)/(end-t), y=v=>high===low?50:88-76*(v-low)/(high-low);
+ const path=points.map((a,i)=>(i?'H'+x(a.at)+'V':'M8 ')+y(values[i])).join('')+'H332';
+ return '<svg class="graph" viewBox="0 0 340 106" role="img" aria-label="Zmiana LP od '+fmtDate(t)+', od '+low+' do '+high+' LP"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="'+path+'V104H8Z" fill="url(#fade)"/><path d="'+path+'" stroke="currentColor" stroke-width="2" fill="none"/>'+
+ points.map((a,i)=>'<circle cx="'+x(a.at)+'" cy="'+y(values[i])+'" r="3" fill="currentColor"><title>'+fmtDate(a.at)+' · '+e(rankName(a.rank))+' '+a.rank.lp+' LP · '+signed(values[i])+'</title></circle>').join('')+'</svg><div class="axis"><span>'+fmtDate(t).split(',')[0]+'</span><span>'+signed(low)+' do '+signed(high)+'</span></div>';
+}
+function profile(p){
+ const pool=new Map();
+ for(const m of archived(p)){
+  if(m.remake)continue;
+  const a=part(m,p),c=pool.get(a.champion)||{name:a.champion,g:0,w:0,k:0,d:0};
+  c.g++;c.w+=Number(a.win);c.k+=a.kills+a.assists;c.d+=a.deaths;pool.set(c.name,c);
+ }
+ const top=[...pool.values()].sort((a,b)=>b.g-a.g).slice(0,3);
+ const duo=partnerStats(p).filter(x=>x.g>=2).slice(0,3);
+ const line=(x,icon,info)=>'<div class="statline">'+icon+'<div><strong title="'+e(x.name)+'">'+e(x.name)+'</strong><small>'+info+'</small></div><b>'+Math.round(100*x.w/x.g)+'%</b></div>';
+ const pic=top.length?'<img data-asset alt="" src="https://ddragon.leagueoflegends.com/cdn/img/champion/splash/'+encodeURIComponent(top[0].name)+'_0.jpg">':'';
+ return '<div class="hero">'+pic+avatar(p,true)+'<div><strong>'+e(p.riotId)+liveBadge(p)+'</strong>'+rankHtml(qs(p).rank)+'</div></div>'+
+ '<div class="insights"><section><h3>Zmiana LP <span class="'+deltaClass(gain(p))+'">'+signed(gain(p))+'</span></h3>'+graph(p)+'</section>'+
+ '<section><h3>Top postacie</h3>'+(top.map(c=>line(c,champ(c.name),c.w+'W · '+(c.g-c.w)+'L · '+(c.k/Math.max(1,c.d)).toFixed(2)+' KDA')).join('')||'<small>Brak gier w tym okresie.</small>')+'</section>'+
+ '<section><h3>'+(ui.queue==='solo'?'Potencjalne duo':'Współgracze')+'</h3>'+(duo.map(a=>line(a,a.tracked?avatar(a.tracked):'<span class="initial">'+e(initials(a.name))+'</span>',a.w+'W · '+a.l+'L')).join('')||'<small>Brak powtarzających się współgraczy.</small>')+'</section></div>';
+}
 function overview(){
  const ordered=[...players].sort((a,b)=>(qs(b).rank?.score??-Infinity)-(qs(a).rank?.score??-Infinity)||Object.keys(ranks).indexOf(qs(b).rank?.tier)-Object.keys(ranks).indexOf(qs(a).rank?.tier));
  const rows=ordered.map((p,i)=>{
   const st=stats(p),g=gain(p);
-  return '<tr data-player="'+e(p.id)+'"><td class="num">'+(i+1)+'</td>'+
-   '<td><button class="player-cell" aria-haspopup="dialog" aria-label="Historia meczów – '+e(p.riotId)+'">'+avatar(p,true)+'<span><strong>'+e(short(p))+'</strong><small>#'+e(tag(p))+(p.error?' · błąd':'')+'</small></span></button></td>'+
+  return '<tr data-player="'+e(p.id)+'"><td class="num">'+'<span>'+(i+1)+'</span></td>'+
+   '<td><button class="player-cell" aria-haspopup="dialog" aria-label="Historia meczów – '+e(p.riotId)+'">'+avatar(p,true)+'<span><strong>'+e(short(p))+liveBadge(p)+'</strong><small>#'+e(tag(p))+(p.error?' · błąd':'')+'</small></span></button></td>'+
    '<td>'+rankHtml(qs(p).rank)+'</td><td><strong class="delta '+deltaClass(g)+'">'+signed(g)+'</strong></td>'+
-   '<td><div class="winrate"><span>'+(st.wr===null?'—':st.wr+'%')+'</span>'+(st.wr===null?'':bar(st.wr))+'<small>'+st.w+'W · '+st.l+'L</small></div></td><td aria-hidden="true">›</td></tr>';
+   '<td><div class="winrate"><span>'+(st.wr===null?'—':st.wr+'%')+'</span>'+(st.wr===null?'':bar(st.wr))+'<small>'+st.w+'W · '+st.l+'L</small></div></td><td class="recent-form">'+form(p)+'</td><td aria-hidden="true">›</td></tr>';
  }).join('');
- return '<table class="leaderboard"><thead><tr><th>#</th><th>Gracz</th><th>Ranga</th><th>Zmiana LP</th><th>Winrate</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>';
+ return '<table class="leaderboard"><thead><tr><th>#</th><th>Gracz</th><th>Ranga</th><th>Zmiana LP</th><th>Winrate</th><th class="recent-form">Forma · 5 gier</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>';
 }
 const laneOrder=['TOP','JUNGLE','MIDDLE','BOTTOM','UTILITY'];
 const laneNames=['TOP','JG','MID','ADC','SUP'];
@@ -107,6 +161,7 @@ function matchCard({m,p,x,lp}){
 function renderGames(){
  const p=players.find(p=>p.id===ui.player);
  if(!p)return;
+ $('#profile').innerHTML=profile(p);
  $('#history-title').textContent=short(p);
  $('#period').textContent=(ui.queue==='solo'?'Solo/Duo':'Flex')+' · '+({1:'24 h',7:'7 dni',30:'30 dni',all:'Cały okres'})[ui.range]+' · '+signed(gain(p));
  const rows=matchRows(), pages=Math.max(1,Math.ceil(rows.length/12));
@@ -115,13 +170,24 @@ function renderGames(){
  $('#games').innerHTML=rows.length?rows.slice(ui.page*12,ui.page*12+12).map(matchCard).join('')+nav:empty('Brak meczów w tym okresie.');
  bindAssets();
 }
-function bindAssets(){document.querySelectorAll('img[data-asset]').forEach(x=>{x.addEventListener('error',()=>x.remove(),{once:true});if(x.complete&&!x.naturalWidth)x.remove()})}
+function bindAssets(){
+ document.querySelectorAll('img[data-asset]').forEach(x=>{
+  x.removeAttribute('data-asset');
+  const fail=()=>{
+   if(!x.dataset.fallback){x.remove();return}
+   x.src=x.dataset.fallback;delete x.dataset.fallback;
+  };
+  x.addEventListener('error',fail);
+  if(x.complete&&!x.naturalWidth)fail();
+ });
+}
 function render(){
  document.querySelectorAll('[data-queue]').forEach(n=>{
   n.classList.toggle('selected',n.dataset.queue===ui.queue);
   n.setAttribute('aria-pressed',String(n.dataset.queue===ui.queue));
  });
  $('#range').value=ui.range;
+ $('#awards').innerHTML=awards();
  $('#view').innerHTML=overview();
  if(ui.player)renderGames();else bindAssets();
 }
@@ -215,6 +281,9 @@ if(!data.demo&&/^https?:$/.test(location.protocol)){
  window.addEventListener('pageshow',refreshPublished);
  window.addEventListener('online',refreshPublished);
  setInterval(refreshPublished,60000);
+ const expire=()=>document.querySelectorAll('[data-until]').forEach(el=>{if(Date.now()>Number(el.dataset.until))el.remove()});
+ setInterval(expire,10000);
+ document.addEventListener('visibilitychange',expire);
 }
 const dialog=$('#history');
 dialog.addEventListener('close',()=>{ui.player=null;ui.expanded.clear();$('#games').innerHTML=''});
@@ -239,7 +308,7 @@ document.addEventListener('click',ev=>{
   renderGames();
   document.querySelector('[data-match="'+CSS.escape(d.match)+'"]')?.focus({preventScroll:true});
  }
- if(d.page){ui.page+=Number(d.page);renderGames();dialog.scrollTop=0}
+ if(d.page){ui.page+=Number(d.page);renderGames();$('#games').scrollIntoView({block:'start'})}
 });
 $('#range').addEventListener('change',ev=>{ui.range=ev.target.value;render()});
 $('#refresh').addEventListener('click',()=>data.demo?location.reload():refreshPublished(true));

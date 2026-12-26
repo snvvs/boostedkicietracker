@@ -164,6 +164,18 @@ def new_state(accounts):
         {"id":a["id"],"riotId":a["riotId"],"key":None,"platform":a["platform"],"queues":{},"error":None}
         for a in accounts],"matches":{}}
 
+def live_status(api, platform, puuid):
+    try:
+        game = api.get(platform, "/lol/spectator/v5/active-games/by-summoner/" + pathpart(puuid), optional=True)
+    except RiotError as exc:
+        print(f"Spectator unavailable: HTTP {exc.status}", flush=True)
+        return None
+    if game is None:
+        return {"checked": now(), "active": False}
+    if not isinstance(game, dict) or not game.get("gameId"):
+        return None
+    return {"checked": now(), "active": True, "queue": game.get("gameQueueConfigId")}
+
 def collect(api, state, accounts):
     by_id = {p["id"]:p for p in state["players"]}
     for account in accounts:
@@ -171,6 +183,7 @@ def collect(api, state, accounts):
             by_id[account["id"]] = new_state([account])["players"][0]
     state["players"] = [by_id[a["id"]] for a in accounts]
     for account, p in zip(accounts,state["players"]):
+        p["live"] = None
         try:
             riot_account = resolve(api, account)
             puuid = riot_account["puuid"]
@@ -217,6 +230,7 @@ def collect(api, state, accounts):
                                        key=lambda mid: state["matches"][mid]["end"],reverse=True)
                 qs["synced"] = True
                 qs["lastChecked"] = at
+            p["live"] = live_status(api, account["platform"], puuid)
             print(f"OK: {p['riotId']}", flush=True)
         except (RiotError, ValueError, KeyError) as error:
             p["error"] = str(error) if isinstance(error,(RiotError,ValueError)) else "Nieoczekiwany format odpowiedzi Riot API"
@@ -224,6 +238,7 @@ def collect(api, state, accounts):
             if isinstance(error,RiotError) and error.status in (401,403):
                 # Stop the run on globally invalid/expired credentials.
                 raise
+    print("Spectator checks:", sum(p.get("live") is not None for p in state["players"]), flush=True)
     state["updated"] = now()
     return state
 
