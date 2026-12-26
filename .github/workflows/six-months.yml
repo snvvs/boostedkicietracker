@@ -1,0 +1,34 @@
+name: Statystyki z sześciu miesięcy
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['collector/six_months.py']
+permissions:
+  contents: write
+concurrency: six-month-import
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Zbierz statystyki Solo i Flex
+        env:
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+        run: python collector/six_months.py
+      - name: Zapisz tylko podsumowania
+        run: |
+          git config user.name "boosted-kicie-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/six-months.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update six-month ranked summaries"
+            for attempt in 1 2 3; do
+              git pull --rebase origin main
+              git push origin HEAD:main && exit 0
+            done
+            exit 1
+          fi
