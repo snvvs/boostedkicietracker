@@ -15,16 +15,18 @@
 <body>
   <main class="dashboard">
     <header class="mast">
-      <div class="brand"><div class="brand-logo"><img src="kitten.png" alt=""></div><h1>BOOSTED <span>KICIE</span></h1></div>
+      <div class="brand"><div class="brand-logo"><img src="kitten.png" alt=""></div><div><h1>BOOSTED <span>KICIE</span></h1><p class="slogan">kto climbuje, kto intuje, a kto jest dzis boostowany przez ciepa?</p></div></div>
       <div class="top-status"><span id="status-dot"></span><span id="status-text">Ładowanie</span><button id="refresh" title="Odśwież dane" aria-label="Odśwież dane">↻</button></div>
     </header>
     <div id="notice"></div>
     <section class="toolbar" aria-label="Filtry">
+      <nav class="tabs" aria-label="Widok"><button data-tab="ranking">Ranking</button><button data-tab="duo">Duo</button></nav>
       <div class="segmented" role="group" aria-label="Kolejka"><button data-queue="solo">Solo / Duo</button><button data-queue="flex">Flex</button></div>
-      <select id="range" aria-label="Zakres dat"><option value="7">7 dni</option><option value="1">24 h</option><option value="30">30 dni</option><option value="all">Cały okres</option></select>
+      <select id="range" aria-label="Zakres dat"><option value="6m">6 miesięcy</option><option value="7">7 dni</option><option value="1">24 h</option><option value="30">30 dni</option></select>
     </section>
     <section id="awards" aria-label="Wyróżnienia"></section>
     <div id="view" aria-live="polite"></div>
+    <p id="coverage"></p>
     <dialog id="history" aria-labelledby="history-title">
       <header class="history-head"><div><h2 id="history-title"></h2><small id="period"></small></div><button id="close" aria-label="Zamknij historię" autofocus>×</button></header>
       <div id="profile"></div><h3 class="games-label">Historia meczów</h3><div id="games"></div>

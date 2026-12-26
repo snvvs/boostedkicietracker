@@ -38,7 +38,13 @@ jobs:
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
         run: |
           python collector/track.py
-          cp data/state.json site/state.json
+          python - <<'PY'
+          from collector.track import ROOT, read, write_json, export_site
+          state = read(ROOT / "data/state.json")
+          state["archive"] = read(ROOT / "data/six-months.json")
+          write_json(ROOT / "site/state.json", state)
+          export_site(state, ROOT / "site/data.js")
+          PY
           python -c "import json; print(json.dumps({'updated':json.load(open('data/state.json'))['updated']}))" > site/updated.json
       - name: Save collected state
         if: vars.ENABLE_LIVE_TRACKING != 'false'
