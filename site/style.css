@@ -290,3 +290,10 @@ tr:nth-child(3) .num span{background:#4b344a;color:#ffbfd8}
  .leaderboard tbody tr{padding:10px 8px}.leaderboard .avatar.large{width:33px;height:33px}
 }
 @media(prefers-reduced-motion:reduce){#history[open]{animation:none}.award:hover:enabled{transform:none}}
+
+.mast .brand{margin:0}
+.crest{transform:scale(3.75);clip-path:inset(34% 36%);pointer-events:none}
+.rank-cell{overflow:hidden}
+.hero>img{z-index:0}
+.hero:before{z-index:1}
+.hero>.avatar,.hero>div{position:relative;z-index:2}
