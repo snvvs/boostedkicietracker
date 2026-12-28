@@ -33,11 +33,13 @@ jobs:
       - name: Test dashboard rendering
         run: node tests/smoke_frontend.cjs
       - name: Update live data
-        if: vars.ENABLE_LIVE_TRACKING != 'false'
+        if: github.event_name != 'push' && vars.ENABLE_LIVE_TRACKING != 'false'
         env:
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+        run: python collector/track.py
+      - name: Build dashboard from last collected state
+        if: vars.ENABLE_LIVE_TRACKING != 'false'
         run: |
-          python collector/track.py
           python - <<'PY'
           from collector.track import ROOT, read, write_json, export_site
           state = read(ROOT / "data/state.json")
@@ -47,7 +49,7 @@ jobs:
           PY
           python -c "import json; print(json.dumps({'updated':json.load(open('data/state.json'))['updated']}))" > site/updated.json
       - name: Save collected state
-        if: vars.ENABLE_LIVE_TRACKING != 'false'
+        if: github.event_name != 'push' && vars.ENABLE_LIVE_TRACKING != 'false'
         run: |
           git config user.name "boosted-kicie-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
