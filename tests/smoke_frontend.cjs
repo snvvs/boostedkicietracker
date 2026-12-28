@@ -98,3 +98,5 @@ Object.assign(context,{AbortController,setTimeout:(fn,ms)=>setTimeout(fn,ms).unr
  assert.equal(button.disabled,false);
  console.log('Refresh checks passed.');
 })().catch(err=>{console.error(err);process.exitCode=1});
+
+assert.ok(run('players.every(p=>bios[p.id] && profile(p).includes(e(bios[p.id])))'));

@@ -334,3 +334,7 @@ tr:nth-child(3) .num span{background:#4b344a;color:#ffbfd8}
  .compare{padding:10px}.compare strong{font-size:24px}.compare span{font-size:12px}
  .comparison{gap:7px}.mate{padding:8px;font-size:12px}
 }
+
+.hero>div{min-width:0}
+.hero .player-bio{margin:3px 0 0;color:#e3defa;font-size:13px;line-height:1.4;text-shadow:0 1px 4px #090a16;overflow-wrap:anywhere}
+@media(max-width:590px){.hero .player-bio{font-size:12px}}

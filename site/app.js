@@ -1,4 +1,12 @@
 'use strict';
+const bios={
+ k1:'pregnant kicia', // strzygyatt
+ k2:'farming simulator final boss', // douchebagbby
+ k3:'best (boosted) kassadin eune', // milfica
+ k4:'"dojrzala pani psycholog" 🤓', // KochamDisaMasno
+ k5:'best (boosted) kassadin eune', // sedation
+ k6:'savrzyca enjoyer' // YokyChrzan
+};
 const data=window.TRACKER_DATA || {players:[],matches:{},updated:null,demo:false};
 let players=data.players||[], matches=data.matches||{};
 const colors=['#c7a2ff','#64d8cb','#e6bb79','#f88da0','#80a9ff','#a2d87d'];
@@ -151,7 +159,7 @@ function profile(p){
  const duo=partnerStats(p).filter(x=>x.g>=2).slice(0,3);
  const line=(x,icon,info)=>'<div class="statline">'+icon+'<div><strong title="'+e(x.name)+'">'+e(x.name)+'</strong><small>'+info+'</small></div><b>'+Math.round(100*x.w/x.g)+'%</b></div>';
  const pic=top.length?'<img data-asset alt="" src="https://ddragon.leagueoflegends.com/cdn/img/champion/splash/'+encodeURIComponent(top[0].name)+'_0.jpg">':'';
- return '<div class="hero">'+pic+avatar(p,true)+'<div><strong>'+e(p.riotId)+liveBadge(p)+'</strong>'+rankHtml(qs(p).rank)+'</div></div>'+
+ return '<div class="hero">'+pic+avatar(p,true)+'<div><strong>'+e(p.riotId)+liveBadge(p)+'</strong>'+(bios[p.id]?'<p class="player-bio">'+e(bios[p.id])+'</p>':'')+rankHtml(qs(p).rank)+'</div></div>'+
  '<div class="insights"><section><h3>Zmiana LP <span class="'+deltaClass(gain(p))+'">'+signed(gain(p))+'</span></h3>'+graph(p)+'</section>'+
  '<section><h3>Top postacie</h3>'+(top.map(c=>line(c,champ(c.name),c.w+'W · '+(c.g-c.w)+'L · '+(c.k/Math.max(1,c.d)).toFixed(2)+' KDA')).join('')||'<small>Brak gier w tym okresie.</small>')+'</section>'+
  '<section><h3>'+(ui.queue==='solo'?'Potencjalne duo':'Współgracze')+'</h3>'+(duo.map(a=>line(a,a.tracked?avatar(a.tracked):'<span class="initial">'+e(initials(a.name))+'</span>',a.w+'W · '+a.l+'L')).join('')||'<small>Brak powtarzających się współgraczy.</small>')+'</section></div>';
